@@ -1210,7 +1210,15 @@
                 });
             }
 
-            return events;
+            // Même évènement écrit dans les deux agendas (fermeture du bar…) : affiché une seule fois.
+            // Même titre (majuscules, accents et espaces ignorés), même début, même fin ; la copie JDS passe en premier.
+            const vus = new Set();
+            return events.filter(e => {
+                const cle = [e.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase(), e.startDateTime, e.endDateTime].join('|');
+                if (vus.has(cle)) return false;
+                vus.add(cle);
+                return true;
+            });
         }
 
         function formatEventDisplay(event) {
