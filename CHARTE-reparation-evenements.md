@@ -88,6 +88,11 @@ Modèles de description :
 | OS & Initiation (JDR) | modèle de Clémence (nombre de places, présentation), **sans** les lignes de contact ; la session reste privée tant que le texte n'est pas prêt |
 | Campagne (JDR) | ce qui est propre à la campagne (jeu, MJ, rythme, inscriptions ouvertes ou fermées, tarif) |
 
+### Évènement présent dans les deux agendas (fermeture du bar…)
+- On peut l'écrire dans l'agenda JDS **et** dans l'agenda JDR, chacun avec une étiquette du Sheet : en JDR, une étiquette `bloque` empêche de réserver la salle pendant ce temps.
+- Le site ne l'affiche **qu'une fois** si les deux copies ont le même titre (majuscules, accents et espaces ignorés), le même début et la même fin. Sinon il apparaît deux fois : aligner le titre ou les dates.
+- Un évènement « toute la journée » sur plusieurs jours s'affiche dans chaque case.
+
 ### Lignes obsolètes à nettoyer (proposer, ne pas imposer)
 - **`Inscription : aucune`** → à remplacer par « Complet » dans le titre si la soirée est complète, sinon supprimer la ligne.
 - **`Discord : …`**, **`Instagram : …`**, adresse mail → inutiles (le bouton propose ces canaux), à supprimer.

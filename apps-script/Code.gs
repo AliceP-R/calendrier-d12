@@ -309,3 +309,18 @@ function testGetEvents() {
     });
   });
 }
+
+// Donne l'ID d'étiquette (colonne « ID (ne pas toucher) » du Sheet) des évènements dont le titre
+// contient ce texte, dans les deux agendas. Changer le texte puis cliquer sur Exécuter.
+function testTrouverEtiquette() {
+  const TEXTE = 'FERMETURE';
+  const now = new Date();
+  const timeMin = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const timeMax = new Date(now.getFullYear(), now.getMonth() + 2, 1).toISOString();
+  [['JDS', JDS_CALENDAR_ID], ['JDR', JDR_CALENDAR_ID]].forEach(([type, id]) => {
+    const items = Calendar.Events.list(id, { timeMin: timeMin, timeMax: timeMax, singleEvents: true, q: TEXTE, maxResults: 50 }).items || [];
+    if (!items.length) Logger.log(type + ' : aucun évènement contenant « ' + TEXTE + ' »');
+    items.forEach(e => Logger.log(type + ' | ' + (e.start.date || e.start.dateTime) + ' | ' + e.summary +
+                                  ' | ID étiquette : ' + (e.colorId || 'aucune étiquette')));
+  });
+}
