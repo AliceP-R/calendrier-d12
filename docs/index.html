@@ -1132,8 +1132,8 @@
                 // Le serveur ne renvoie déjà que les étiquettes connues ; on revérifie par sécurité
                 ['jds', 'jdr'].forEach(type => {
                     allEvents[type] = (data[type] || [])
-                        .map(e => ({ ...e, type, date: e.startDate }))
-                        .filter(e => couleurDe(type, e.colorId));
+                        .filter(e => couleurDe(type, e.colorId))
+                        .flatMap(e => joursDe(e).map(date => ({ ...e, type, date })));
                 });
 
                 eventsLoaded = true;
@@ -1164,6 +1164,20 @@
                 <strong>Le calendrier n'a pas pu être chargé.</strong><br>
                 Réessaie dans quelques minutes. Nouvel essai automatique toutes les minutes.
             </div>`;
+        }
+
+        // Jours couverts par un évènement : un seul, sauf pour un évènement « toute la journée »
+        // sur plusieurs jours (fermeture, vacances…), affiché dans chaque case.
+        // Google donne la fin d'un tel évènement le lendemain du dernier jour, à minuit UTC.
+        function joursDe(event) {
+            if (!event.isAllDay || !event.endDateTime) return [event.startDate];
+            const dernier = parseDateStr(event.endDateTime.slice(0, 10));
+            dernier.setDate(dernier.getDate() - 1);
+            const jours = [];
+            for (let d = parseDateStr(event.startDate); d <= dernier && jours.length < 62; d.setDate(d.getDate() + 1)) {
+                jours.push(toDateStr(d));
+            }
+            return jours.length ? jours : [event.startDate];
         }
 
         function getMonthCalendar(year, month) {
@@ -1493,7 +1507,7 @@
 
         // Date d'un évènement : les évènements « toute la journée » n'ont pas d'heure
         function eventStart(event) {
-            return event.isAllDay ? parseDateStr(event.date) : new Date(event.startDateTime);
+            return event.isAllDay ? parseDateStr(event.startDate) : new Date(event.startDateTime);
         }
 
         function formatHeure(d) {
@@ -1504,7 +1518,13 @@
         function formatEventDateTime(event) {
             const start = eventStart(event);
             const jour = start.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-            if (event.isAllDay) return `${jour}, toute la journée`;
+            if (event.isAllDay) {
+                const jours = joursDe(event);
+                if (jours.length === 1) return `${jour}, toute la journée`;
+                const fin = parseDateStr(jours[jours.length - 1])
+                    .toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                return `du ${jour} au ${fin} inclus`;
+            }
             const end = new Date(event.endDateTime);
             return end > start ? `${jour}, de ${formatHeure(start)} à ${formatHeure(end)}` : `${jour} à ${formatHeure(start)}`;
         }
