@@ -924,7 +924,8 @@
                             </thead>
                             <tbody>
                                 <tr><td>Lun., mer., ven. soir</td><td>17h30 – fin de service</td></tr>
-                                <tr><td>Dimanche</td><td>14h30 – fin de service</td></tr>
+                                <tr><td>Dimanche après-midi</td><td>14h30 – 18h30</td></tr>
+                                <tr><td>Dimanche soir</td><td>18h30 – 22h</td></tr>
                             </tbody>
                             </table>
 
@@ -1398,13 +1399,26 @@
             return allEvents.jdr.filter(e => e.date === dateStr && (couleurDe('jdr', e.colorId) || {}).salle === 'libre');
         }
 
-        // Créneau réservable ce jour-là : un « Créneau Libre » et rien qui bloque la salle
+        function formatHeureDispo(iso) {
+            return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h').replace(/h00$/, 'h');
+        }
+
+        // Créneau réservable ce jour-là : un « Créneau Libre » et rien qui bloque la salle.
+        // Le dimanche a deux créneaux : chacun reste libre tant qu'aucun évènement ne tombe sur ses horaires.
         function dispoCreneau(dateStr) {
-            const libre = creneauxLibres(dateStr)[0];
-            if (!libre || blockingJdrEvents(dateStr).length) return null;
-            const debut = new Date(libre.startDateTime || libre.date);
-            const heure = libre.isAllDay ? '' : debut.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
-            return { horaires: heure ? `${heure} – fin de service` : 'toute la journée' };
+            const libres = creneauxLibres(dateStr);
+            const blocking = blockingJdrEvents(dateStr);
+            if (parseDateStr(dateStr).getDay() === 0 && libres.every(e => !e.isAllDay)) {
+                const ouverts = libres
+                    .filter(l => !blocking.some(b => b.isAllDay ||
+                        (new Date(b.startDateTime) < new Date(l.endDateTime) && new Date(b.endDateTime) > new Date(l.startDateTime))))
+                    .sort((a, b) => new Date(a.startDateTime) - new Date(b.startDateTime));
+                if (!ouverts.length) return null;
+                return { horaires: ouverts.map(l => `${formatHeureDispo(l.startDateTime)} – ${formatHeureDispo(l.endDateTime)}`).join(' et ') };
+            }
+            const libre = libres[0];
+            if (!libre || blocking.length) return null;
+            return { horaires: libre.isAllDay ? 'toute la journée' : `${formatHeureDispo(libre.startDateTime)} – fin de service` };
         }
 
         function renderDispoNext() {
@@ -1452,6 +1466,10 @@
             } else if (weekday === 2) {
                 state = 'occupee';
                 html = `❌ ${label} : pas de créneau JDR le mardi.`;
+            } else if (inCalendar && dispoCreneau(input.value)) {
+                const slot = dispoCreneau(input.value);
+                state = 'libre';
+                html = `✅ ${label} : la salle est libre ! ${slot.horaires}. Contacte-nous pour réserver.`;
             } else if (ligueSeulement) {
                 state = 'occupee';
                 html = `❌ ${label} : la salle est réservée en priorité à la Ligue Ludique ce jour-là.`;
@@ -1461,10 +1479,6 @@
             } else if (!inCalendar) {
                 state = '';
                 html = `${label} n’est pas encore dans le calendrier : demande-nous !`;
-            } else if (dispoCreneau(input.value)) {
-                const slot = dispoCreneau(input.value);
-                state = 'libre';
-                html = `✅ ${label} : la salle est libre ! ${slot.horaires}. Contacte-nous pour réserver.`;
             } else {
                 state = 'occupee';
                 html = `❌ ${label} : pas de créneau ouvert à la réservation ce jour-là.`;
