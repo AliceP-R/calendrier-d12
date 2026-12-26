@@ -54,6 +54,10 @@
             gap: 16px;
         }
 
+        .header-logo {
+            display: flex;
+        }
+
         .header img {
             height: 56px;
         }
@@ -633,6 +637,10 @@
             padding-bottom: 6px;
         }
 
+        .room th:last-child {
+            text-align: right;
+        }
+
         .room td {
             padding: 6px 8px 6px 0;
             border-top: 1px dashed var(--creme-fonce);
@@ -850,7 +858,7 @@
 <body>
     <div class="container">
         <header class="header">
-            <img src="./Logo-AuDe12-avec-ombre.png" alt="Au Dé 12">
+            <a class="header-logo" href="https://www.au-de12paris.com/"><img src="./Logo-AuDe12-avec-ombre.png" alt="Au Dé 12, retour au site"></a>
             <div>
                 <h1>Au Dé 12</h1>
                 <div class="subtitle">Calendrier des évènements</div>
@@ -909,14 +917,14 @@
                                 <p>⚠️ <strong>Pour réserver la salle JDR, ne passe pas par le système de réservation.</strong></p>
                                 <p>Envoie-nous simplement un message sur <a data-lien="discord_invitation" target="_blank" rel="noopener">Discord</a>, <a data-lien="instagram" target="_blank" rel="noopener">Instagram</a> ou par <a data-lien="mail" target="_blank" rel="noopener">mail</a>.</p>
                             </div>
-                            <p>La salle fonctionne avec un minimum de commande à atteindre sur la table :</p>
+                            <p>Pour connaître les tarifs, <strong>contacte-nous</strong> avec ta date et le nombre de personnes.</p>
                             <table>
                             <thead>
-                                <tr><th>Créneau</th><th>Horaires</th><th>Minimum</th></tr>
+                                <tr><th>Créneau</th><th>Horaires</th></tr>
                             </thead>
                             <tbody>
-                                <tr><td>Lun., mer., ven. soir</td><td>17h30 – fin de service</td><td>90 €</td></tr>
-                                <tr><td>Dimanche</td><td>14h30 – fin de service</td><td>80 €</td></tr>
+                                <tr><td>Lun., mer., ven. soir</td><td>17h30 – fin de service</td></tr>
+                                <tr><td>Dimanche</td><td>14h30 – fin de service</td></tr>
                             </tbody>
                             </table>
 
@@ -1359,10 +1367,6 @@
 
         // Recherche de dispo de la salle JDR
         // Les créneaux ouverts à la réservation sont les étiquettes JDR dont la colonne Salle vaut « libre »
-        function dispoMinimum(d) {
-            return d.getDay() === 0 ? '80 €' : '90 €';
-        }
-
         const DISPO_NEXT_COUNT = 5;
 
         function toDateStr(d) {
@@ -1400,7 +1404,7 @@
             if (!libre || blockingJdrEvents(dateStr).length) return null;
             const debut = new Date(libre.startDateTime || libre.date);
             const heure = libre.isAllDay ? '' : debut.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
-            return { horaires: heure ? `${heure} – fin de service` : 'toute la journée', minimum: dispoMinimum(parseDateStr(dateStr)) };
+            return { horaires: heure ? `${heure} – fin de service` : 'toute la journée' };
         }
 
         function renderDispoNext() {
@@ -1412,7 +1416,7 @@
             while (day <= horizon && found.length < DISPO_NEXT_COUNT) {
                 const slot = dispoCreneau(toDateStr(day));
                 if (slot) {
-                    found.push(`<li><span>${formatDispoDate(day)} · ${slot.horaires}</span><span>${slot.minimum}</span></li>`);
+                    found.push(`<li><span>${formatDispoDate(day)}</span><span>${slot.horaires}</span></li>`);
                 }
                 day.setDate(day.getDate() + 1);
             }
@@ -1460,7 +1464,7 @@
             } else if (dispoCreneau(input.value)) {
                 const slot = dispoCreneau(input.value);
                 state = 'libre';
-                html = `✅ ${label} : la salle est libre ! ${slot.horaires} · minimum ${slot.minimum}.`;
+                html = `✅ ${label} : la salle est libre ! ${slot.horaires}. Contacte-nous pour réserver.`;
             } else {
                 state = 'occupee';
                 html = `❌ ${label} : pas de créneau ouvert à la réservation ce jour-là.`;
